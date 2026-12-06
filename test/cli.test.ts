@@ -115,3 +115,80 @@ test("escapes current values in HTML reports and flags unregistered markers", as
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/);
 });
+
+test("--fix rewrites only the stale value, keeps file mode and passes afterwards", async t => {
+  const root = await fixture(t);
+  const path = join(root, "catalog.md");
+  const before = await readFile(path, "utf8");
+  const { chmod, stat } = await import("node:fs/promises");
+  if (process.platform !== "win32") await chmod(path, 0o640);
+  const result = run(root, "--fix");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /fixed catalog\.total in catalog\.md/u);
+  assert.equal(await readFile(path, "utf8"), before.replace(">1.248<", ">1.231<"));
+  if (process.platform !== "win32") assert.equal((await stat(path)).mode & 0o777, 0o640);
+  assert.deepEqual((await report(root)).summary, { ok: 3, stale: 0, format_mismatch: 0, missing_source: 0, warnings: 0 });
+  // Nothing left to fix: a second run changes nothing.
+  assert.equal(run(root, "--fix").stdout.includes("fixed"), false);
+});
+
+test("computed claims check a percentage of two fields and name both in the impact graph", async t => {
+  const root = await fixture(t);
+  await writeFile(join(root, "data/catalog.json"), JSON.stringify({ counts: { records: 1231, translations: 192 } }));
+  const manifest = JSON.parse(await readFile(join(root, "claimtrace.json"), "utf8"));
+  manifest.claims.push({
+    id: "catalog.share", document: "catalog.md", type: "number",
+    compute: { op: "percent", args: [
+      { source: "catalog", selector: { kind: "pointer", pointer: "/counts/translations" } },
+      { source: "catalog", selector: { kind: "pointer", pointer: "/counts/records" } },
+    ] },
+    rule: { kind: "formatted_number", fractionDigits: 1 },
+  });
+  await writeFile(join(root, "claimtrace.json"), JSON.stringify(manifest));
+  await writeFile(join(root, "catalog.md"),
+    "Katalogda <!-- claim:catalog.total -->1.231<!-- /claim --> kayıt var; çevirilerin payı %<!-- claim:catalog.share -->15,2<!-- /claim -->.\n");
+  assert.equal(run(root, "--fail-on", "drift").status, 1);
+  const share = (await report(root)).results.find(result => result.id === "catalog.share");
+  assert.equal(share?.status, "stale");
+  assert.equal(share?.current?.text, "15,6");
+  assert.equal(share?.source, "compute:percent");
+  assert.equal(run(root, "--fix").status, 0);
+  assert.match(await readFile(join(root, "catalog.md"), "utf8"), /%<!-- claim:catalog\.share -->15,6<!-- \/claim -->/u);
+  const output = await report(root);
+  const field = output.impact.find(group => group.scope === "field" && group.claims.some(c => c.id === "catalog.share")
+    && group.claims.some(c => c.id === "catalog.total"));
+  assert.ok(field, "the share is in the same-field group as the total it divides by");
+});
+
+test("the manifest rejects ambiguous or ill-typed computed claims", async t => {
+  const root = await fixture(t);
+  const manifest = JSON.parse(await readFile(join(root, "claimtrace.json"), "utf8"));
+  const operand = { source: "catalog", selector: { kind: "pointer", pointer: "/counts/records" } };
+  for (const claim of [
+    { ...manifest.claims[0], compute: { op: "sum", args: [operand, operand] } },
+    { id: "x", document: "catalog.md", type: "string", compute: { op: "sum", args: [operand, operand] } },
+    { id: "y", document: "catalog.md", type: "number", compute: { op: "difference", args: [operand, operand, operand] } },
+    { id: "z", document: "catalog.md", type: "number" },
+  ]) {
+    await writeFile(join(root, "claimtrace.json"), JSON.stringify({ ...manifest, claims: [claim] }));
+    assert.equal(run(root).status, 2, JSON.stringify(claim));
+  }
+});
+
+test("--scan proposes claims for unmarked numbers outside code and existing markers", async t => {
+  const root = await fixture(t);
+  await writeFile(join(root, "about.md"), [
+    "# Katalog hakkında",
+    "",
+    "Katalogda <!-- claim:about.total -->1.231<!-- /claim --> kayıt bulunuyor.",
+    "Son edisyon <!-- claim:about.edition -->2026-11-01<!-- /claim --> tarihinde hazırlandı.",
+    "Kayıtların tamamı (1.231) ve `1.231` kodu; 1231 düz yazıldı; 1.248 eski değer.",
+    "",
+  ].join("\n"));
+  const result = run(root, "--scan");
+  assert.equal(result.status, 0, result.stderr);
+  const { candidates } = JSON.parse(result.stdout) as { candidates: Array<{ line: number; text: string; claims: Array<{ selector: unknown; thousands?: string }> }> };
+  assert.deepEqual(candidates.map(item => [item.line, item.text]), [[5, "1.231"], [5, "1231"]]);
+  assert.deepEqual(candidates[0]?.claims[0]?.selector, { kind: "pointer", pointer: "/counts/records" });
+  assert.equal(candidates[1]?.claims[0]?.thousands, "");
+});

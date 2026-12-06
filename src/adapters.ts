@@ -2,7 +2,7 @@ import { parse } from "csv-parse/sync";
 import { FileError, LocalFiles } from "./files.js";
 import { DuplicateJsonKey, readJson } from "./json.js";
 import { sourceFormat } from "./schema.js";
-import type { Claim, Selector, Source, ValueType } from "./schema.js";
+import type { Selector, Source, ValueType } from "./schema.js";
 
 export type Scalar =
   | { type: "number"; value: number }
@@ -84,17 +84,17 @@ export class Sources {
 
   constructor(private readonly files: LocalFiles) {}
 
-  async read(source: Source, claim: Claim, canonical: string): Promise<ReadResult> {
+  async read(source: Source, selector: Selector, type: ValueType, canonical: string): Promise<ReadResult> {
     const format = sourceFormat(source);
     try {
       if (this.cached?.identity !== canonical || this.cached.format !== format) {
         const text = await this.files.read(source.path, MAX_SOURCE_BYTES, canonical);
         this.cached = { identity: canonical, format, select: adapters[format](text) };
       }
-      const selected = this.cached.select(claim.selector);
+      const selected = this.cached.select(selector);
       if ("reason" in selected) return selected;
       if (selected.value === undefined || selected.value === null) return { reason: "source_value_missing" };
-      const normalized = scalar(selected.value, claim.type, format === "csv");
+      const normalized = scalar(selected.value, type, format === "csv");
       return normalized ? { scalar: normalized } : { reason: "source_type_mismatch" };
     } catch (error) {
       if (error instanceof DuplicateJsonKey) return { reason: "json_key_ambiguous" };

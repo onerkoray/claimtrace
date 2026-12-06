@@ -1,6 +1,7 @@
 import { fromMarkdown } from "mdast-util-from-markdown";
 
-type Marker = { line: number; text: string | null };
+/** `range`: offsets of the trimmed published text, for rewriting it in place. */
+type Marker = { line: number; text: string | null; range: [number, number] | null };
 type Diagnostic = { line: number; code: string; id: string | null };
 type MarkdownNode = {
   type: string;
@@ -23,10 +24,10 @@ export function parseMarkdown(markdown: string) {
     plain: boolean;
   } | undefined;
 
-  function finish(text: string | null) {
+  function finish(text: string | null, range: [number, number] | null = null) {
     if (!active) return;
     const existing = markers.get(active.id) ?? [];
-    existing.push({ line: active.line, text });
+    existing.push({ line: active.line, text, range: text === null ? null : range });
     markers.set(active.id, existing);
     active = undefined;
   }
@@ -40,8 +41,10 @@ export function parseMarkdown(markdown: string) {
         active = { id: open[1], line: start.line, end: end.offset, parent, plain: true };
       } else if (node.value === endMarker) {
         if (active && active.line === start.line && active.parent === parent && start.offset !== undefined) {
-          const text = markdown.slice(active.end, start.offset).trim();
-          finish(active.plain && text && text.length <= 4096 ? text : null);
+          const raw = markdown.slice(active.end, start.offset);
+          const text = raw.trim();
+          const from = active.end + (raw.length - raw.trimStart().length);
+          finish(active.plain && text && text.length <= 4096 ? text : null, [from, from + text.length]);
         } else {
           diagnostics.push({ line: start.line, code: "unpaired_marker", id: active?.id ?? null });
           finish(null);

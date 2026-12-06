@@ -35,11 +35,24 @@ const selectorSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 const valueType = z.enum(["number", "string", "boolean", "date"]);
+const operand = z.strictObject({ source: id, selector: selectorSchema });
+export const operations = ["sum", "difference", "product", "ratio", "percent"] as const;
+const computeSchema = z.strictObject({
+  op: z.enum(operations),
+  args: z.array(operand).min(2).max(20),
+}).superRefine((compute, context) => {
+  if (["difference", "ratio", "percent"].includes(compute.op) && compute.args.length !== 2) {
+    context.addIssue({ code: "custom", path: ["args"], message: `${compute.op} takes exactly two operands` });
+  }
+});
 const claimSchema = z.strictObject({
   id,
   document: path,
-  source: id,
-  selector: selectorSchema,
+  /** A single field: `source` and `selector`. */
+  source: id.optional(),
+  selector: selectorSchema.optional(),
+  /** Or a number derived from several fields, e.g. a percentage. */
+  compute: computeSchema.optional(),
   type: valueType,
   ...options,
 });
@@ -55,14 +68,26 @@ export const manifestSchema = z.strictObject({
     const path = ["claims", index];
     if (seen.has(claim.id)) context.addIssue({ code: "custom", path, message: "Duplicate claim ID" });
     seen.add(claim.id);
-    const source = Object.hasOwn(manifest.sources, claim.source) ? manifest.sources[claim.source] : undefined;
-    if (!source) {
-      context.addIssue({ code: "custom", path, message: "Unknown source" });
+    const single = claim.source !== undefined && claim.selector !== undefined;
+    if (single === (claim.compute !== undefined) || (!single && (claim.source !== undefined || claim.selector !== undefined))) {
+      context.addIssue({ code: "custom", path, message: "A claim needs either source and selector, or compute" });
       continue;
     }
-    if ((sourceFormat(source) === "json") !== (claim.selector.kind === "pointer")) {
-      context.addIssue({ code: "custom", path, message: "Selector does not match source format" });
+    if (claim.compute && claim.type !== "number") {
+      context.addIssue({ code: "custom", path, message: "Computed claims have type number" });
     }
+    let valid = true;
+    for (const item of operandsOf(claim)) {
+      const source = Object.hasOwn(manifest.sources, item.source) ? manifest.sources[item.source] : undefined;
+      if (!source) {
+        context.addIssue({ code: "custom", path, message: "Unknown source" });
+        valid = false;
+      } else if ((sourceFormat(source) === "json") !== (item.selector.kind === "pointer")) {
+        context.addIssue({ code: "custom", path, message: "Selector does not match source format" });
+      }
+    }
+    if (!valid) continue;
+    const source = manifest.sources[operandsOf(claim)[0]?.source ?? ""];
     try {
       const settings = resolveSettings(manifest, source, claim);
       if (claim.type !== "number" && settings.rule.kind !== "exact") {
@@ -80,6 +105,15 @@ export type Claim = z.infer<typeof claimSchema>;
 export type Selector = z.infer<typeof selectorSchema>;
 export type ValueType = z.infer<typeof valueType>;
 export type Rule = z.infer<typeof ruleSchema>;
+export type Operand = z.infer<typeof operand>;
+export type Compute = z.infer<typeof computeSchema>;
+
+/** The fields a claim reads, in order. */
+export function operandsOf(claim: Claim): Operand[] {
+  if (claim.compute) return claim.compute.args;
+  return claim.source !== undefined && claim.selector !== undefined
+    ? [{ source: claim.source, selector: claim.selector }] : [];
+}
 type OptionValues = {
   locale?: string | undefined;
   decimal?: string | undefined;
@@ -93,16 +127,16 @@ export function sourceFormat(source: Source) {
 
 export function resolveSettings(
   manifest: OptionValues,
-  source: Source,
-  claim: Claim,
+  source: Source | undefined,
+  claim: OptionValues,
 ) {
-  const locale = claim.locale ?? source.locale ?? manifest.locale ?? "en-US";
+  const locale = claim.locale ?? source?.locale ?? manifest.locale ?? "en-US";
   if (!Intl.NumberFormat.supportedLocalesOf(locale).length) throw new Error("Unsupported number locale");
   const parts = new Intl.NumberFormat(locale, { numberingSystem: "latn" }).formatToParts(12345.6);
-  const decimal = claim.decimal ?? source.decimal ?? manifest.decimal ?? parts.find(part => part.type === "decimal")?.value ?? ".";
-  const thousands = claim.thousands ?? source.thousands ?? manifest.thousands ?? parts.find(part => part.type === "group")?.value ?? ",";
+  const decimal = claim.decimal ?? source?.decimal ?? manifest.decimal ?? parts.find(part => part.type === "decimal")?.value ?? ".";
+  const thousands = claim.thousands ?? source?.thousands ?? manifest.thousands ?? parts.find(part => part.type === "group")?.value ?? ",";
   if (decimal === thousands) throw new Error("Decimal and thousands separators must differ");
-  return { locale, decimal, thousands, rule: claim.rule ?? source.rule ?? manifest.rule ?? { kind: "exact" } as const };
+  return { locale, decimal, thousands, rule: claim.rule ?? source?.rule ?? manifest.rule ?? { kind: "exact" } as const };
 }
 
 export type Settings = ReturnType<typeof resolveSettings>;
