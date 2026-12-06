@@ -1,5 +1,7 @@
 # ClaimTrace
 
+[![CI](https://github.com/onerkoray/claimtrace/actions/workflows/ci.yml/badge.svg)](https://github.com/onerkoray/claimtrace/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Find published Markdown claims that no longer match their data. ClaimTrace
 links each marked claim to a local JSON or CSV field and produces a report
 with the published value, current value, location and related pages.
