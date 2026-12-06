@@ -1,6 +1,29 @@
 import { safeNumber, scalar } from "./adapters.js";
 import type { Scalar } from "./adapters.js";
-import type { Settings, Status } from "./schema.js";
+import type { Compute, Settings, Status } from "./schema.js";
+
+/** Combine operand values; `undefined` for a division by zero or an unsafe result. */
+export function combine(op: Compute["op"], values: readonly number[]): number | undefined {
+  const [first = 0, second = 0] = values;
+  let result: number;
+  switch (op) {
+    case "sum":
+      result = values.reduce((total, value) => total + value, 0);
+      break;
+    case "product":
+      result = values.reduce((total, value) => total * value, 1);
+      break;
+    case "difference":
+      result = first - second;
+      break;
+    case "ratio":
+    case "percent":
+      if (second === 0) return undefined;
+      result = (first / second) * (op === "percent" ? 100 : 1);
+      break;
+  }
+  return Number.isFinite(result) ? result : undefined;
+}
 
 function localNumber(text: string, { decimal, thousands, locale }: Settings) {
   const groups = text.split(decimal);
@@ -22,7 +45,7 @@ function localNumber(text: string, { decimal, thousands, locale }: Settings) {
   return safeNumber(value) ? value : undefined;
 }
 
-function display(value: number, settings: Settings, fractionDigits: number) {
+export function display(value: number, settings: Settings, fractionDigits: number) {
   const number = Object.is(value, -0) ? 0 : value;
   const formatter = new Intl.NumberFormat(settings.locale, {
     numberingSystem: "latn",
@@ -61,6 +84,24 @@ export function currentText(current: Scalar, settings: Settings) {
   return current.type === "number" && settings.rule.kind === "formatted_number"
     ? display(current.value, settings, settings.rule.fractionDigits)
     : String(current.value);
+}
+
+/**
+ * The text that would make a stale claim current, written the way the
+ * document already writes numbers: the rule's digits for formatted_number,
+ * otherwise the published fraction digits and grouping. `undefined` when the
+ * value cannot be written as a plain Markdown scalar.
+ */
+export function replacement(published: string, current: Scalar, settings: Settings): string | undefined {
+  if (current.type === "number") {
+    if (settings.rule.kind === "formatted_number") return display(current.value, settings, settings.rule.fractionDigits);
+    const [, fraction = ""] = published.split(settings.decimal);
+    const grouped = settings.thousands !== "" && published.includes(settings.thousands);
+    const text = display(current.value, { ...settings, thousands: grouped ? settings.thousands : "" }, fraction.length);
+    return localNumber(text, settings) === undefined ? undefined : text;
+  }
+  const text = String(current.value);
+  return text.trim() === text && text !== "" && !/[\\`*_[\]<>&!|#~\n\r]/u.test(text) ? text : undefined;
 }
 
 export function evaluate(published: string, current: Scalar, settings: Settings): { status: Status; reason: string } {

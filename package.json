@@ -1,6 +1,6 @@
 {
   "name": "claimtrace",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -16,8 +16,12 @@
     "examples/data/catalog.json",
     "examples/data/editions.csv"
   ],
-  "engines": { "node": ">=22.13.0" },
-  "bin": { "claimtrace": "./dist/src/cli.js" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "claimtrace": "./dist/src/cli.js"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepack": "npm run build",

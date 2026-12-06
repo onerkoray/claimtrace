@@ -6,6 +6,33 @@ Find published Markdown claims that no longer match their data. ClaimTrace
 links each marked claim to a local JSON or CSV field and produces a report
 with the published value, current value, location and related pages.
 
+Docs, READMEs and reports repeat numbers that live in data: record counts,
+percentages, release dates. The data moves; the prose does not.
+
+```text
+$ claimtrace --manifest examples/claimtrace.json
+ClaimTrace: 2 ok, 1 stale, 0 format mismatches, 0 missing sources, 0 warnings
+$ claimtrace --manifest examples/claimtrace.json --fix
+ClaimTrace: fixed catalog.total in catalog.md
+ClaimTrace: 3 ok, 0 stale, 0 format mismatches, 0 missing sources, 0 warnings
+```
+
+The report names the line (`catalog.md:3`), the published `1.248`, the
+current `1.231`, and `about.md:3`, which repeats the same field.
+
+## How it compares
+
+| | approach | checks prose you wrote | typed, locale-aware numbers | derived values | fixes in place |
+|---|---|---|---|---|---|
+| [cog](https://github.com/nedbat/cog), [markdown-magic](https://github.com/DavidWells/markdown-magic), [embedme](https://github.com/zakhenry/embedme) | regenerate marked sections from code | no, they overwrite | no | in code | regenerates |
+| Quarto, R Markdown, Jupyter Book | compute values at render time | no, the source holds code | yes | yes | build step |
+| [Vale](https://vale.sh) | prose style lint | style, not facts | no | no | no |
+| **ClaimTrace** | literal text bound to a data field | **yes**, the published text stays literal | yes: locale separators, tolerance, rounding | `compute` | `--fix`, only between markers |
+
+The published text stays human-written and reviewable; ClaimTrace only
+asserts it still matches, names every other page that repeats the same
+field, and can propose markers for numbers that are not bound yet (`--scan`).
+
 ## Run the local demo
 
 Requires Node.js 22.13 or newer.
@@ -22,10 +49,10 @@ the source now says `1.231`, and the same-field group also lists `about.md:3`.
 The sample includes a CI-style JSON artifact and a separate CSV source.
 
 To install from a local release archive, build it with `npm pack` and install
-`claimtrace-0.1.0.tgz` in the consuming project:
+`claimtrace-0.2.0.tgz` in the consuming project:
 
 ```sh
-npm install --save-dev --ignore-scripts /path/to/claimtrace-0.1.0.tgz
+npm install --save-dev --ignore-scripts /path/to/claimtrace-0.2.0.tgz
 npm exec --offline -- claimtrace --version
 ```
 
@@ -73,6 +100,7 @@ A minimal manifest:
 | Sources | `json`, `csv`, or `artifact` with `format: json\|csv`. Artifacts are files already present on disk. |
 | Selectors | JSON Pointer, including the empty root pointer. For CSV, use `{"kind":"row","key":"id","equals":"public","column":"count"}`. A row key must select exactly one row. |
 | Types | `number`, `string`, `boolean`, `date`. Dates accept valid ISO calendar days. CSV numbers use decimal syntax with an optional exponent. CSV booleans use `true` or `false`. JSON numbers and booleans use native JSON values. |
+| Computed | Instead of `source` and `selector`: `"compute": {"op": "percent", "args": [{"source": "s", "selector": …}, {"source": "s", "selector": …}]}`. Ops: `sum`, `product` (2–20 operands), `difference`, `ratio`, `percent` (exactly 2). Type `number`; use `formatted_number` or `tolerance` for non-integer results. Locale settings come from the first operand's source. |
 | Rules | `{"kind":"exact"}`, `{"kind":"tolerance","absolute":0.01}`, or `{"kind":"formatted_number","fractionDigits":0}`. The latter two require a number. |
 | Numeric display | `locale`, `decimal`, and `thousands` can be set on the manifest, source or claim. The closest setting wins. Group placement follows the configured locale. Use an empty `thousands` value to disable grouping. |
 
@@ -106,6 +134,21 @@ locatable marker get `location.line: null`. Shared-source and same-selector
 groups list claim IDs and file locations. Both reports show the published
 and selected values as previews capped at 120 characters. Share the output
 only when the selected values and source metadata can be disclosed.
+
+## Fix and scan
+
+`--fix` rewrites every stale or misformatted claim whose current value can
+be written as a plain scalar, then writes the reports for the fixed state.
+Only the text between `<!-- claim:… -->` and `<!-- /claim -->` changes.
+Numbers keep the document's style: `formatted_number` uses its digits;
+`exact` and `tolerance` keep the published fraction digits and grouping.
+Strings that would need Markdown escaping are left for a human. A document
+that changed after it was checked is not touched.
+
+`--scan` prints JSON candidates: unmarked numbers in the manifest's
+documents (outside code, raw HTML and existing markers) that equal a JSON
+leaf or a CSV cell in some rendering, each with a claim suggestion. A number
+with several suggestions is ambiguous; choose one or leave it.
 
 ## Project boundaries
 
