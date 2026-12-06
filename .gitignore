@@ -1,0 +1,8 @@
+/node_modules/
+/.npm-cache/
+/.release/
+/dist/
+/report.json
+/report.html
+/examples/report.json
+/examples/report.html

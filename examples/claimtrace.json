@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "locale": "tr-TR",
+  "decimal": ",",
+  "thousands": ".",
+  "sources": {
+    "catalog": {
+      "kind": "artifact",
+      "format": "json",
+      "path": "data/catalog.json",
+      "rule": { "kind": "formatted_number", "fractionDigits": 0 }
+    },
+    "editions": {
+      "kind": "csv",
+      "path": "data/editions.csv"
+    }
+  },
+  "claims": [
+    {
+      "id": "catalog.total",
+      "document": "catalog.md",
+      "source": "catalog",
+      "type": "number",
+      "selector": { "kind": "pointer", "pointer": "/counts/records" }
+    },
+    {
+      "id": "about.total",
+      "document": "about.md",
+      "source": "catalog",
+      "type": "number",
+      "selector": { "kind": "pointer", "pointer": "/counts/records" }
+    },
+    {
+      "id": "about.edition",
+      "document": "about.md",
+      "source": "editions",
+      "type": "date",
+      "selector": { "kind": "row", "key": "collection", "equals": "public", "column": "edition_date" },
+      "rule": { "kind": "exact" }
+    }
+  ]
+}

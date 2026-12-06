@@ -1,0 +1,37 @@
+{
+  "name": "claimtrace",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Trace published Markdown claims to local data artifacts",
+  "files": [
+    "dist/src/*.js",
+    "ARCHITECTURE.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "examples/claimtrace.json",
+    "examples/catalog.md",
+    "examples/about.md",
+    "examples/data/catalog.json",
+    "examples/data/editions.csv"
+  ],
+  "engines": { "node": ">=22.13.0" },
+  "bin": { "claimtrace": "./dist/src/cli.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/test/cli.test.js dist/test/modules.test.js"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "jsonc-parser": "^3.3.1",
+    "mdast-util-from-markdown": "^2.0.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.0"
+  }
+}
