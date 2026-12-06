@@ -1,0 +1,11 @@
+name: Feature request
+description: A use case claimtrace does not cover yet
+labels: [enhancement]
+body:
+  - type: textarea
+    id: case
+    attributes: { label: What are you trying to do, and what gets in the way? }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: What would solve it for you? }

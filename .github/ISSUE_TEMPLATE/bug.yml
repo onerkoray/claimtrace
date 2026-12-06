@@ -1,0 +1,22 @@
+name: Bug report
+description: Wrong output, a crash, or a case that should pass but fails
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: { label: Version, placeholder: "claimtrace --version" }
+    validations: { required: true }
+  - type: input
+    id: environment
+    attributes: { label: Environment, placeholder: "OS, runtime version" }
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: A Markdown file with the claim marker, the source file, the manifest and the command. Never paste secrets or personal data.
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: Expected vs actual }
+    validations: { required: true }
