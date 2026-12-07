@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Counts and aggregates.** "3 dil", "1.500 ödünç in 2026" are figures no
+  single field holds. `{"kind":"length","pointer":…}` counts a JSON array
+  or object; `{"kind":"aggregate","op":…,"column":…,"where":[…]}` computes
+  `count`, `sum`, `min`, `max`, `mean` or `count_distinct` over the CSV
+  rows matching every condition. Reports name the figure
+  (`sum(loans) where year=2026`), claims over the same figure share an
+  impact group, and `--fix` rewrites them like any other claim.
 - Report paths may name directories that do not exist yet; they are created,
   inside the root only. Before, the run stopped with "could not complete the
   check or write reports".

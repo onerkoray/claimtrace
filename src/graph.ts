@@ -4,7 +4,7 @@ export class ImpactGraph {
   private readonly groups = new Map<string, Report["impact"][number]>();
 
   add(identity: string, format: string, selector: Selector, id: string, location: Location) {
-    const key = selector.kind === "pointer" ? [selector.pointer] : [selector.key, selector.equals, selector.column];
+    const key = fieldKey(selector);
     const member = { id, location };
     return {
       source: this.addMember("source", [identity], member),
@@ -25,5 +25,19 @@ export class ImpactGraph {
 
   all() {
     return [...this.groups.values()];
+  }
+}
+
+/** What a selector reads; two claims with the same key repeat one figure. */
+export function fieldKey(selector: Selector): string[] {
+  switch (selector.kind) {
+    case "pointer":
+      return [selector.pointer];
+    case "length":
+      return ["length", selector.pointer];
+    case "row":
+      return [selector.key, selector.equals, selector.column];
+    case "aggregate":
+      return ["aggregate", selector.op, selector.column ?? "", JSON.stringify(selector.where ?? [])];
   }
 }
