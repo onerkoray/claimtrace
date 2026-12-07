@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { lstat, open, realpath, rename, stat, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, realpath, rename, stat, unlink } from "node:fs/promises";
 import { basename, dirname, isAbsolute, relative, resolve, sep, win32 } from "node:path";
 
 export class FileError extends Error {
@@ -103,9 +103,34 @@ export class LocalFiles {
     }
   }
 
+  /** Creates missing directories of an output path, inside the root only. */
+  private async outputDirectory(directory: string) {
+    const missing: string[] = [];
+    let existing = directory;
+    for (;;) {
+      try {
+        existing = await realpath(existing);
+        break;
+      } catch (error) {
+        if (systemCode(error) !== "ENOENT") throw error;
+        const up = dirname(existing);
+        if (up === existing) throw new FileError("unsafe_output_path");
+        missing.unshift(basename(existing));
+        existing = up;
+      }
+    }
+    if (missing.length === 0) return existing;
+    const created = resolve(existing, ...missing);
+    if ((existing !== this.root && !inside(this.root, existing)) || !inside(this.root, created)) {
+      throw new FileError("unsafe_output_path");
+    }
+    await mkdir(created, { recursive: true });
+    return realpath(created);
+  }
+
   async outputPath(path: string) {
     const absolute = this.resolve(path);
-    const parent = await realpath(dirname(absolute));
+    const parent = await this.outputDirectory(dirname(absolute));
     const destination = resolve(parent, basename(absolute));
     if (!inside(this.root, destination) || this.protectedPaths.has(spelling(absolute))
       || this.protectedPaths.has(spelling(destination))) throw new FileError("unsafe_output_path");
