@@ -192,3 +192,19 @@ test("--scan proposes claims for unmarked numbers outside code and existing mark
   assert.deepEqual(candidates[0]?.claims[0]?.selector, { kind: "pointer", pointer: "/counts/records" });
   assert.equal(candidates[1]?.claims[0]?.thousands, "");
 });
+
+test("report paths in directories that do not exist yet are created inside the root only", async t => {
+  const root = await fixture(t);
+  const result = run(root, "--out-json", "reports/claims/report.json", "--out-html", "reports/claims/report.html", "--fail-on", "none");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(await readFile(join(root, "reports/claims/report.json"), "utf8")).version, 1);
+  assert.equal(run(root, "--out-json", "../escape/report.json").status, 2);
+  if (process.platform !== "win32") {
+    const outside = await fixture(t);
+    const { symlink } = await import("node:fs/promises");
+    await symlink(outside, join(root, "link"), "dir");
+    const escaped = run(root, "--out-json", "link/new/report.json");
+    assert.equal(escaped.status, 2);
+    assert.match(escaped.stderr, /unsafe_output_path/u);
+  }
+});

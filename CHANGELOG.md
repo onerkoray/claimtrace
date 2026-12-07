@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Report paths may name directories that do not exist yet; they are created,
+  inside the root only. Before, the run stopped with "could not complete the
+  check or write reports".
+
 ## 0.2.0
 
 - **Computed claims.** A claim can derive its value from several fields with
