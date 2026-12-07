@@ -22,10 +22,27 @@ const sourceSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("csv"), path, ...options }),
   z.strictObject({ kind: z.literal("artifact"), format: z.enum(["json", "csv"]), path, ...options }),
 ]);
+const jsonPointer = z.string().max(512).regex(/^(?:\/(?:[^~]|~[01])*)?$/u);
+const csvColumn = z.string().min(1).max(128);
+export const aggregates = ["count", "sum", "min", "max", "mean", "count_distinct"] as const;
 const selectorSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("pointer"), pointer: jsonPointer }),
+  /** Number of elements of a JSON array, or members of an object. */
+  z.strictObject({ kind: z.literal("length"), pointer: jsonPointer }),
+  /** A figure over the CSV rows that match every `where` condition. */
   z.strictObject({
-    kind: z.literal("pointer"),
-    pointer: z.string().max(512).regex(/^(?:\/(?:[^~]|~[01])*)?$/u),
+    kind: z.literal("aggregate"),
+    op: z.enum(aggregates),
+    column: csvColumn.optional(),
+    where: z.array(z.strictObject({ column: csvColumn, equals: z.string().max(512) })).max(8).optional(),
+  }).superRefine((selector, context) => {
+    if ((selector.op === "count") === (selector.column !== undefined)) {
+      context.addIssue({
+        code: "custom",
+        path: ["column"],
+        message: selector.op === "count" ? "count takes no column" : `${selector.op} needs a column`,
+      });
+    }
   }),
   z.strictObject({
     kind: z.literal("row"),
@@ -73,6 +90,9 @@ export const manifestSchema = z.strictObject({
       context.addIssue({ code: "custom", path, message: "A claim needs either source and selector, or compute" });
       continue;
     }
+    if (claim.selector && ["length", "aggregate"].includes(claim.selector.kind) && claim.type !== "number") {
+      context.addIssue({ code: "custom", path, message: "Counts and aggregates have type number" });
+    }
     if (claim.compute && claim.type !== "number") {
       context.addIssue({ code: "custom", path, message: "Computed claims have type number" });
     }
@@ -82,7 +102,7 @@ export const manifestSchema = z.strictObject({
       if (!source) {
         context.addIssue({ code: "custom", path, message: "Unknown source" });
         valid = false;
-      } else if ((sourceFormat(source) === "json") !== (item.selector.kind === "pointer")) {
+      } else if ((sourceFormat(source) === "json") !== ["pointer", "length"].includes(item.selector.kind)) {
         context.addIssue({ code: "custom", path, message: "Selector does not match source format" });
       }
     }

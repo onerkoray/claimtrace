@@ -53,9 +53,31 @@ type Adapter = (text: string) => (selector: Selector) => Selection;
 
 const jsonAdapter: Adapter = text => {
   const parsed = readJson(text);
-  return selector => selector.kind === "pointer"
-    ? { value: pointer(parsed, selector.pointer) } : { reason: "invalid_selector" };
+  return selector => {
+    if (selector.kind === "pointer") return { value: pointer(parsed, selector.pointer) };
+    if (selector.kind !== "length") return { reason: "invalid_selector" };
+    const value = pointer(parsed, selector.pointer);
+    if (value === undefined) return { value };
+    if (Array.isArray(value)) return { value: value.length };
+    if (value !== null && typeof value === "object") return { value: Object.keys(value).length };
+    return { reason: "json_not_a_collection" };
+  };
 };
+
+/** sum, min, max, mean and count_distinct read every non-empty cell. */
+function aggregate(op: string, cells: string[]): Selection {
+  if (op === "count_distinct") return { value: new Set(cells).size };
+  const numbers: number[] = [];
+  for (const cell of cells) {
+    if (!numberPattern.test(cell)) return { reason: "csv_value_not_number" };
+    numbers.push(Number(cell));
+  }
+  if (op === "sum") return { value: numbers.reduce((total, value) => total + value, 0) };
+  if (!numbers.length) return { reason: "csv_no_matching_rows" };
+  if (op === "min") return { value: Math.min(...numbers) };
+  if (op === "max") return { value: Math.max(...numbers) };
+  return { value: numbers.reduce((total, value) => total + value, 0) / numbers.length };
+}
 
 const readCsv: Adapter = text => {
   const rows = parse(text, { bom: true, skip_empty_lines: true, max_record_size: 65536 }) as string[][];
@@ -63,6 +85,16 @@ const readCsv: Adapter = text => {
   if (!header || !header.length) return () => ({ reason: "csv_header_missing" });
   if (new Set(header).size !== header.length) return () => ({ reason: "csv_header_ambiguous" });
   return selector => {
+    if (selector.kind === "aggregate") {
+      const conditions = (selector.where ?? []).map(item => ({ index: header.indexOf(item.column), equals: item.equals }));
+      const column = selector.column === undefined ? -1 : header.indexOf(selector.column);
+      if (conditions.some(item => item.index < 0) || (selector.column !== undefined && column < 0)) {
+        return { reason: "csv_column_missing" };
+      }
+      const rows = records.filter(row => conditions.every(item => row[item.index] === item.equals));
+      if (selector.op === "count") return { value: rows.length };
+      return aggregate(selector.op, rows.map(row => row[column] ?? "").filter(cell => cell !== ""));
+    }
     if (selector.kind !== "row") return { reason: "invalid_selector" };
     const key = header.indexOf(selector.key);
     const column = header.indexOf(selector.column);
@@ -94,7 +126,8 @@ export class Sources {
       const selected = this.cached.select(selector);
       if ("reason" in selected) return selected;
       if (selected.value === undefined || selected.value === null) return { reason: "source_value_missing" };
-      const normalized = scalar(selected.value, type, format === "csv");
+      const computed = selector.kind === "length" || selector.kind === "aggregate";
+      const normalized = scalar(selected.value, type, format === "csv" && !computed);
       return normalized ? { scalar: normalized } : { reason: "source_type_mismatch" };
     } catch (error) {
       if (error instanceof DuplicateJsonKey) return { reason: "json_key_ambiguous" };

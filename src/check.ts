@@ -18,7 +18,19 @@ export interface Fix {
 }
 
 function fieldName(item: Operand) {
-  return item.selector.kind === "pointer" ? item.selector.pointer : item.selector.column;
+  const selector = item.selector;
+  switch (selector.kind) {
+    case "pointer":
+      return selector.pointer;
+    case "length":
+      return `length(${selector.pointer})`;
+    case "row":
+      return selector.column;
+    case "aggregate": {
+      const where = (selector.where ?? []).map(item => `${item.column}=${item.equals}`).join(", ");
+      return `${selector.op}(${selector.column ?? "rows"})${where ? ` where ${where}` : ""}`.slice(0, 512);
+    }
+  }
 }
 
 const MAX_MANIFEST_BYTES = 256 * 1024;

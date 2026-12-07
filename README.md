@@ -99,6 +99,7 @@ A minimal manifest:
 | --- | --- |
 | Sources | `json`, `csv`, or `artifact` with `format: json\|csv`. Artifacts are files already present on disk. |
 | Selectors | JSON Pointer, including the empty root pointer. For CSV, use `{"kind":"row","key":"id","equals":"public","column":"count"}`. A row key must select exactly one row. |
+| Counts and aggregates | `{"kind":"length","pointer":"/languages"}` counts a JSON array's elements or an object's members. For CSV, `{"kind":"aggregate","op":"sum","column":"loans","where":[{"column":"year","equals":"2026"}]}` with `op` `count` (rows, no column), `sum`, `min`, `max`, `mean` or `count_distinct`; `where` (up to 8 equalities) is optional. Empty cells are skipped; a non-numeric cell is a missing source (`csv_value_not_number`). Type `number`. |
 | Types | `number`, `string`, `boolean`, `date`. Dates accept valid ISO calendar days. CSV numbers use decimal syntax with an optional exponent. CSV booleans use `true` or `false`. JSON numbers and booleans use native JSON values. |
 | Computed | Instead of `source` and `selector`: `"compute": {"op": "percent", "args": [{"source": "s", "selector": …}, {"source": "s", "selector": …}]}`. Ops: `sum`, `product` (2–20 operands), `difference`, `ratio`, `percent` (exactly 2). Type `number`; use `formatted_number` or `tolerance` for non-integer results. Locale settings come from the first operand's source. |
 | Rules | `{"kind":"exact"}`, `{"kind":"tolerance","absolute":0.01}`, or `{"kind":"formatted_number","fractionDigits":0}`. The latter two require a number. |

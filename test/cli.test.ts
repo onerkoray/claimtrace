@@ -208,3 +208,65 @@ test("report paths in directories that do not exist yet are created inside the r
     assert.match(escaped.stderr, /unsafe_output_path/u);
   }
 });
+
+test("counts and CSV aggregates bind claims to figures no single field holds", async t => {
+  const root = await fixture(t);
+  await writeFile(join(root, "data/catalog.json"), JSON.stringify({
+    counts: { records: 1231 }, languages: ["tr", "de", "fr"], publishers: { a: 1, b: 2 },
+  }));
+  await writeFile(join(root, "data/loans.csv"),
+    "branch,year,loans,title\nmerkez,2026,1200.5,A\nmerkez,2025,800,B\nkadikoy,2026,300,A\nkadikoy,2026,,C\n");
+  const manifest = JSON.parse(await readFile(join(root, "claimtrace.json"), "utf8"));
+  manifest.sources.loans = { kind: "csv", path: "data/loans.csv", rule: { kind: "formatted_number", fractionDigits: 1 } };
+  const claim = (id: string, source: string, selector: object, extra: object = {}) =>
+    ({ id, document: "stats.md", source, selector, type: "number", ...extra });
+  const where2026 = [{ column: "year", equals: "2026" }];
+  manifest.claims.push(
+    claim("stats.languages", "catalog", { kind: "length", pointer: "/languages" }),
+    claim("stats.publishers", "catalog", { kind: "length", pointer: "/publishers" }),
+    claim("stats.rows", "loans", { kind: "aggregate", op: "count" }, { rule: { kind: "exact" } }),
+    claim("stats.rows2026", "loans", { kind: "aggregate", op: "count", where: where2026 }, { rule: { kind: "exact" } }),
+    claim("stats.loans2026", "loans", { kind: "aggregate", op: "sum", column: "loans", where: where2026 }),
+    claim("stats.max", "loans", { kind: "aggregate", op: "max", column: "loans" }),
+    claim("stats.mean", "loans", { kind: "aggregate", op: "mean", column: "loans",
+      where: [{ column: "branch", equals: "merkez" }] }),
+    claim("stats.titles", "loans", { kind: "aggregate", op: "count_distinct", column: "title" }, { rule: { kind: "exact" } }),
+  );
+  await writeFile(join(root, "claimtrace.json"), JSON.stringify(manifest));
+  const marker = (id: string, text: string) => `<!-- claim:${id} -->${text}<!-- /claim -->`;
+  await writeFile(join(root, "stats.md"), [
+    `Katalog ${marker("stats.languages", "3")} dil, ${marker("stats.publishers", "2")} yayınevi.`,
+    `Tabloda ${marker("stats.rows", "4")} satır, 2026'da ${marker("stats.rows2026", "3")}.`,
+    `2026'da ${marker("stats.loans2026", "1.500,5")} ödünç; en yüksek ${marker("stats.max", "1.200,5")}.`,
+    `Merkezde ortalama ${marker("stats.mean", "1.000,0")}; ${marker("stats.titles", "2")} farklı eser.`,
+    "",
+  ].join("\n"));
+  assert.equal(run(root, "--fail-on", "drift").status, 1);
+  const output = await report(root);
+  const result = (id: string) => output.results.find(item => item.id === id);
+  for (const id of ["stats.languages", "stats.publishers", "stats.rows", "stats.rows2026", "stats.loans2026", "stats.max"]) {
+    assert.equal(result(id)?.status, "ok", `${id}: ${JSON.stringify(result(id))}`);
+  }
+  assert.equal(result("stats.mean")?.status, "stale");
+  assert.equal(result("stats.mean")?.current?.text, "1.000,3");
+  assert.equal(result("stats.titles")?.status, "stale");
+  assert.equal(result("stats.titles")?.current?.text, "3");
+  assert.equal(result("stats.loans2026")?.field, "sum(loans) where year=2026");
+
+  // A non-numeric cell or an unknown column is a missing source, not a guess.
+  await writeFile(join(root, "data/loans.csv"), "branch,year,loans,title\nmerkez,2026,çok,A\n");
+  assert.equal(run(root, "--fail-on", "missing").status, 1);
+  assert.equal((await report(root)).results.find(item => item.id === "stats.loans2026")?.reason, "csv_value_not_number");
+
+  // Counts are numbers, aggregates need CSV and a column (except count).
+  for (const bad of [
+    claim("bad.a", "catalog", { kind: "length", pointer: "/languages" }, { type: "string" }),
+    claim("bad.b", "catalog", { kind: "aggregate", op: "count" }),
+    claim("bad.c", "loans", { kind: "aggregate", op: "sum" }),
+    claim("bad.d", "loans", { kind: "aggregate", op: "count", column: "loans" }),
+    claim("bad.e", "loans", { kind: "length", pointer: "/x" }),
+  ]) {
+    await writeFile(join(root, "claimtrace.json"), JSON.stringify({ ...manifest, claims: [bad] }));
+    assert.equal(run(root).status, 2, JSON.stringify(bad));
+  }
+});
