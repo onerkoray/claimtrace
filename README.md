@@ -20,6 +20,8 @@ ClaimTrace: 3 ok, 0 stale, 0 format mismatches, 0 missing sources, 0 warnings
 The report names the line (`catalog.md:3`), the published `1.248`, the
 current `1.231`, and `about.md:3`, which repeats the same field.
 
+**Try it in the browser:** `site/` is a playground with the same checker bundled for the browser (`npm run site` builds it into `_site/`). Edit the example documents, data and manifest; stale claims, format mismatches and the pages that repeat a field update as you type, and **Fix** rewrites the stale values.
+
 ## How it compares
 
 | | approach | checks prose you wrote | typed, locale-aware numbers | derived values | fixes in place |
