@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ClaimTrace · find published numbers that no longer match their data</title>
+<meta name="author" content="Koray Öner">
+<meta name="description" content="Mark the numbers in your Markdown, point each at a JSON or CSV field, and see which ones went stale. A playground for ClaimTrace that runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M7 10h11M7 16h8M7 22h11' stroke='%238b919a' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='16' r='4' fill='none' stroke='%23c88626' stroke-width='2.2'/%3E%3Cpath d='M15 16h4' stroke='%23c88626' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><path d="M7 10h11M7 16h8M7 22h11" class="logo-lines"/><circle cx="23" cy="16" r="4" class="logo-ring"/><path d="M15 16h4" class="logo-link"/></svg>
+      <span>ClaimTrace</span><small>find published numbers that no longer match their data</small>
+    </a>
+    <div class="right">
+      <button class="btn" id="reset">Reset example</button>
+      <button class="btn primary" id="fix" disabled>Fix stale values</button>
+      <button class="iconbtn" id="theme" aria-label="Theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button>
+      <a class="iconbtn" href="https://github.com/onerkoray/claimtrace" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.82 1.23.82.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <nav class="files" id="files" aria-label="Workspace files"></nav>
+  <section class="editor">
+    <div class="ed-head"><span id="ed-name" class="mono"></span><span class="hint" id="ed-hint"></span></div>
+    <textarea id="ed" spellcheck="false" aria-label="File contents"></textarea>
+  </section>
+  <aside class="results" id="results" aria-live="polite"></aside>
+
+  <footer class="foot">
+    <span class="by">Built by <a href="https://korayoner.dev/koray-oner/">Koray Öner</a></span>
+    <span>The same checker as the <a href="https://github.com/onerkoray/claimtrace">ClaimTrace CLI</a>, bundled for the browser; the files stay in this page.</span>
+    <span>MIT</span>
+  </footer>
+</div>
+</body>
+</html>
