@@ -45,8 +45,6 @@ code, .mono { font-family: var(--mono); font-variant-ligatures: none; }
 .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; font-weight: 650; font-size: 15px; letter-spacing: -.01em; white-space: nowrap; min-width: 0; }
 .brand svg { width: 24px; height: 24px; flex: none; }
 .brand small { font-weight: 400; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
-.logo-bg { fill: var(--raise); } .logo-lines { stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; fill: none; }
-.logo-ring { fill: none; stroke: var(--amber); stroke-width: 2.2; } .logo-link { stroke: var(--amber); stroke-width: 2.2; }
 .right { display: flex; gap: 6px; margin-left: auto; align-items: center; }
 .btn { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 13px; font-weight: 500; }
 .btn:hover:not(:disabled) { border-color: var(--line2); background: var(--raise); }
@@ -99,8 +97,7 @@ textarea { width: 100%; height: 100%; resize: none; border: 0; outline: none; ba
 .help { color: var(--muted); font-size: 12.5px; line-height: 1.6; margin: 0 0 8px; }
 .help code { color: var(--text); font-size: 12px; }
 pre.code { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 11.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; font-variant-ligatures: none; }
-.foot { grid-column: 1 / -1; grid-row: 4; display: flex; gap: 14px; align-items: center; padding: 7px 14px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--faint); flex-wrap: wrap; }
-.foot a, .foot .by { color: var(--muted); }
+.foot { grid-column: 1 / -1; grid-row: 4; }
 
 @media (max-width: 1200px) {
   .brand small { display: none; }

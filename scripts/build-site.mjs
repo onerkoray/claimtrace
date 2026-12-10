@@ -8,7 +8,7 @@ import { join, relative } from "node:path";
 const out = "_site";
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const name of ["index.html", "style.css", "app.js", "theme.js"]) cpSync(`site/${name}`, `${out}/${name}`);
+for (const name of ["index.html", "style.css", "app.js", "theme.js", "kit.css", "favicon.svg", "favicon.ico", "favicon-96.png", "apple-touch-icon.png", "og.png"]) cpSync(`site/${name}`, `${out}/${name}`);
 cpSync("site/fonts", `${out}/fonts`, { recursive: true });
 await build({
   entryPoints: ["site/engine.ts"],
