@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- The page follows the korayoner.dev site kit (scripts/kit/): one head with canonical address, theme colours, a favicon set (SVG, ICO, 96 px PNG, touch icon) and a social card (og.png); the family logo tile; a footer with the licence, the source and the other projects. CI checks that the page still matches the kit.
+
 - **Browser playground** (`site/`, `npm run site`, `.github/workflows/pages.yml`): the checker from `src/check.ts` bundled with esbuild, reading the workspace from memory (`site/files.browser.ts` stands in for `src/files.ts`). Edit the example's documents, data and manifest and see each claim's status, the other pages that publish the same field, and the CI verdict; **Fix** applies the same rewrites as `--fix`. The build refuses any Node.js built-in in the bundle.
 - **Counts and aggregates.** "3 dil", "1.500 ödünç in 2026" are figures no
   single field holds. `{"kind":"length","pointer":…}` counts a JSON array

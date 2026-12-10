@@ -23,3 +23,15 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
+
+  site-kit:
+    name: Site kit is current
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # Head, logo, footer, favicon and kit.css come from the korayoner.dev
+      # site kit (scripts/kit/); this fails if the page no longer matches it.
+      - run: node scripts/kit/kit.mjs check site
