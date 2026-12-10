@@ -1,5 +1,8 @@
 # ClaimTrace
 
+<!-- project-logo -->
+<img src="brand/logo.svg" alt="ClaimTrace logo" width="72">
+
 [![CI](https://github.com/onerkoray/claimtrace/actions/workflows/ci.yml/badge.svg)](https://github.com/onerkoray/claimtrace/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Find published Markdown claims that no longer match their data. ClaimTrace

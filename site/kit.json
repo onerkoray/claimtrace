@@ -6,5 +6,6 @@
   "note": "The same checker as the <a href=\"https://github.com/onerkoray/claimtrace\">ClaimTrace CLI</a>, bundled for the browser; the files stay in this page.",
   "repo": "onerkoray/claimtrace",
   "licence": "MIT",
+  "logo": "../brand/logo.svg",
   "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
 }
