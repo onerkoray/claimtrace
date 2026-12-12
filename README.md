@@ -4,6 +4,7 @@
 <img src="brand/logo.svg" alt="ClaimTrace logo" width="72">
 
 [![CI](https://github.com/onerkoray/claimtrace/actions/workflows/ci.yml/badge.svg)](https://github.com/onerkoray/claimtrace/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![claimtrace on npm](https://img.shields.io/npm/v/claimtrace)](https://www.npmjs.com/package/claimtrace)
 
 Find published Markdown claims that no longer match their data. ClaimTrace
 links each marked claim to a local JSON or CSV field and produces a report
@@ -38,9 +39,18 @@ The published text stays human-written and reviewable; ClaimTrace only
 asserts it still matches, names every other page that repeats the same
 field, and can propose markers for numbers that are not bound yet (`--scan`).
 
+## Install from npm
+
+Use Node.js 22.13 or newer in your project.
+
+```sh
+npm install --save-dev claimtrace@0.2.0
+npm exec --offline -- claimtrace --help
+```
+
 ## Run the local demo
 
-Requires Node.js 22.13 or newer.
+Run these commands from the repository root.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
