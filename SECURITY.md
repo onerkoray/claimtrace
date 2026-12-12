@@ -1,7 +1,7 @@
 # Security policy
 
 Use the latest released version. Report suspected vulnerabilities privately
-to the maintainer using a synthetic reproduction. Include the CLI version,
+to [iletisim@korayoner.dev](mailto:iletisim@korayoner.dev) using a synthetic reproduction. Include the CLI version,
 platform, and affected command. Leave credentials and production input out of
 the report.
 

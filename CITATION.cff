@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Please cite this software and specify the release or commit used."
+title: "ClaimTrace"
+type: software
+authors:
+  - family-names: "Öner"
+    given-names: "Koray"
+    orcid: "https://orcid.org/0009-0005-8730-3577"
+repository-code: "https://github.com/onerkoray/claimtrace"
+url: "https://claimtrace.korayoner.dev/"
+license: MIT
+abstract: "Trace published Markdown claims to their source data and flag stale values in CI."
