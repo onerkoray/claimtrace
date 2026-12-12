@@ -1,7 +1,9 @@
 {
   "name": "claimtrace",
   "version": "0.2.0",
-  "private": true,
+  "repository": { "type": "git", "url": "git+https://github.com/onerkoray/claimtrace.git" },
+  "homepage": "https://claimtrace.korayoner.dev/",
+  "bugs": "https://github.com/onerkoray/claimtrace/issues",
   "license": "MIT",
   "type": "module",
   "description": "Trace published Markdown claims to local data artifacts",
