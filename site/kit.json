@@ -3,7 +3,7 @@
   "title": "ClaimTrace · find published numbers that no longer match their data",
   "description": "Mark the numbers in your Markdown, point each at a JSON or CSV field, and see which ones went stale. A playground for ClaimTrace that runs in your browser.",
   "tagline": "find published numbers that no longer match their data",
-  "note": "The same checker as the <a href=\"https://github.com/onerkoray/claimtrace\">ClaimTrace CLI</a>, bundled for the browser; the files stay in this page.",
+  "note": "The same checker as the <a href=\"https://github.com/onerkoray/claimtrace\">ClaimTrace CLI</a>, bundled for the browser; the files stay in this page. · <a href=\"https://doi.org/10.5281/zenodo.25832290\" rel=\"noreferrer\">Cite v0.1.0 (DOI)</a>",
   "repo": "onerkoray/claimtrace",
   "licence": "MIT",
   "logo": "../brand/logo.svg",

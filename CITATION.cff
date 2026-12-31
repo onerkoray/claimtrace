@@ -6,6 +6,10 @@ authors:
   - family-names: "Öner"
     given-names: "Koray"
     orcid: "https://orcid.org/0009-0005-8730-3577"
+doi: "10.5281/zenodo.25832290"
+version: "0.1.0"
+date-released: "2026-12-06"
+commit: "043878e8087415febbd7bb0740c092595ddeb7f1"
 repository-code: "https://github.com/onerkoray/claimtrace"
 url: "https://claimtrace.korayoner.dev/"
 license: MIT
